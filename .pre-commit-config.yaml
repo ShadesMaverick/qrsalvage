@@ -1,0 +1,11 @@
+# .pre-commit-config.yaml – Vorlage aus ~/.ai-factory/harness/templates
+# Aktivieren je Klon: `pre-commit install`. Alle Dateien prüfen: `pre-commit run --all-files`.
+# gitleaks-system nutzt das installierte gitleaks (winget Gitleaks.Gitleaks bzw. apt/Release in WSL).
+# Repo-spezifische Hooks (ruff, eslint, dotnet format …) einfach unten ergänzen.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks-system
+        # Upstream definition passes file names, which `gitleaks git` rejects (8.30.1).
+        pass_filenames: false

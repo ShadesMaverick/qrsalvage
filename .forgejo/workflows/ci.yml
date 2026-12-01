@@ -1,0 +1,71 @@
+# ci.yml – Vorlage aus ~/.ai-factory/harness/templates (harness new / harness adopt).
+# Forgejo first: this file lives in .forgejo/workflows and runs on the local Forgejo runner.
+#   verify   the same check as agents and developers: the full ./verify.ps1 (incl. semgrep, trivy)
+#   publish  after a green verify on main: push main and tags to GitHub. Off until the repo is set up
+#            with `harness publish <owner/repo>` (variable PUBLISH_GITHUB_REPO, secret PUBLISH_DEPLOY_KEY:
+#            a deploy key with write access to that one GitHub repo).
+# GitHub Actions are pinned to commit SHAs (supply chain, see the trivy-action compromise of March 2026);
+# update them in the harness template, not per repo.
+name: ci
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60  # full test suite ~25 min on this runner
+    env:
+      CI: 'true'
+      NO_COLOR: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      - name: Install scanners (semgrep, trivy)
+        run: |
+          uv tool install semgrep==1.187.0
+          echo "$(uv tool dir --bin)" >> "$GITHUB_PATH"
+          v=0.76.2; f="trivy_${v}_Linux-64bit.tar.gz"
+          curl -fsSLO "https://github.com/aquasecurity/trivy/releases/download/v${v}/${f}"
+          echo "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf  ${f}" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin" && tar -xzf "$f" -C "$HOME/.local/bin" trivy && rm "$f"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: verify
+        shell: pwsh
+        run: ./verify.ps1
+
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PUBLISH_GITHUB_REPO != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Push main and tags to GitHub
+        env:
+          DEPLOY_KEY: ${{ secrets.PUBLISH_DEPLOY_KEY }}
+          REPO: ${{ vars.PUBLISH_GITHUB_REPO }}
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_KEY" > "$HOME/.ssh/publish_key" && chmod 600 "$HOME/.ssh/publish_key"
+          # GitHub's published host key (api.github.com/meta), no trust on first use.
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$HOME/.ssh/known_hosts_github"
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/publish_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts_github -o StrictHostKeyChecking=yes"
+          # No force push: if GitHub has commits Forgejo lacks, this fails and a human decides.
+          git push "git@github.com:${REPO}.git" HEAD:refs/heads/main
+          git push "git@github.com:${REPO}.git" --tags
+          rm -f "$HOME/.ssh/publish_key"

@@ -49,3 +49,12 @@ vendor-cache/
 # Lokale Agent-/Werkzeugzustände und Git-Sicherungen
 backups/
 .superpowers/
+
+# --- harness adopt: lokal und sensibel ---
+.env
+.env.*
+!.env.example
+data/
+.harness/handoff/
+.vs/
+*.log
