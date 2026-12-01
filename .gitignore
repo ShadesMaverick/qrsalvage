@@ -43,18 +43,17 @@ idea.png
 # scripts/build_site.py, both far too large for the history.
 site/
 vendor-cache/
+
+# Local agent and tool state, Git worktrees and Git safety bundles
 .worktrees/
 .superpowers/
-
-# Lokale Agent-/Werkzeugzustände und Git-Sicherungen
+.harness/handoff/
 backups/
-.superpowers/
+.vs/
+*.log
 
-# --- harness adopt: lokal und sensibel ---
+# Secrets and local data never go into the history
 .env
 .env.*
 !.env.example
 data/
-.harness/handoff/
-.vs/
-*.log
