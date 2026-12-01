@@ -7,7 +7,7 @@
 numpy==2.4.6; python_version < "3.12"
 numpy==2.5.4; python_version >= "3.12"
 opencv-python==5.0.0.93
-pillow==12.3.0
+pillow==13.0.0
 
 # Decodier-Versuche auf gerenderten Bildern (Stufe 0 und 1, bevor der eigene
 # Reed-Solomon-Decoder mit Erasure-Unterstuetzung steht)

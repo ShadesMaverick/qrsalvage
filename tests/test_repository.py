@@ -425,7 +425,7 @@ def test_ci_requirements_are_the_recorded_toolchain():
         'numpy==2.4.6; python_version < "3.12"',
         'numpy==2.5.4; python_version >= "3.12"',
         "opencv-python==5.0.0.93",
-        "pillow==12.3.0",
+        "pillow==13.0.0",
         "zxing-cpp==3.1.1",
         "pytest==9.1.1",
         "ruff==0.17.1",
