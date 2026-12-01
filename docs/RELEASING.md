@@ -17,8 +17,10 @@ automatisch aus.
 
 1. Die nächste Version festlegen und in `pyproject.toml` eintragen.
 2. Die vollständige Verifikation erneut ausführen.
-3. Einen signierten Tag im Format `vX.Y.Z` erstellen.
-4. Branch und Tag zu GitHub pushen.
+3. Einen signierten Tag im Format `vX.Y.Z` erstellen (`git tag -s vX.Y.Z`).
+4. Branch und Tag zu Forgejo pushen (`git push origin main vX.Y.Z`). Forgejo Actions prüft den
+   Tag-Commit vollständig mit `verify.ps1` und veröffentlicht erst danach Branch und Tag auf
+   GitHub. Direkt zu GitHub wird nicht gepusht.
 5. Auf GitHub Folgendes prüfen:
    - GitHub ordnet den Release-Commit dem vorgesehenen Konto zu.
    - GitHub erkennt die Signatur des Release-Tags an.
@@ -29,10 +31,10 @@ automatisch aus.
 
 ## GitHub-Einstellungen
 
-- `main` durch Pull Requests und erforderliche erfolgreiche CI-Prüfungen schützen.
-- Force-Pushes und das Löschen von `main` verbieten.
-- `harden-declared-invariants` erst löschen, nachdem bestätigt wurde, dass der Branch keine
-  eindeutigen Commits enthält.
+- `main` und die Release-Tags auf GitHub schreibt nur Forgejo Actions, mit einem Deploy-Key und
+  erst nach erfolgreicher Prüfung. Änderungen kommen über Forgejo, nicht über Pull Requests auf
+  GitHub — ein Merge dort würde die nächste Veröffentlichung anhalten.
+- Ein Ruleset verbietet Force-Pushes und das Löschen von `main` und von `v*`-Tags.
 
 ## Abbruch
 

@@ -1,7 +1,8 @@
 # ci.yml – Vorlage aus ~/.ai-factory/harness/templates (harness new / harness adopt).
 # Forgejo first: this file lives in .forgejo/workflows and runs on the local Forgejo runner.
 #   verify   the same check as agents and developers: the full ./verify.ps1 (incl. semgrep, trivy)
-#   publish  after a green verify on main: push main and tags to GitHub. Off until the repo is set up
+#   publish  after a green verify: a push to main publishes main and tags, a pushed release tag v*
+#            publishes that tag (so a release is verified on exactly its commit). Off until the repo is set up
 #            with `harness publish <owner/repo>` (variable PUBLISH_GITHUB_REPO, secret PUBLISH_DEPLOY_KEY:
 #            a deploy key with write access to that one GitHub repo).
 # GitHub Actions are pinned to commit SHAs (supply chain, see the trivy-action compromise of March 2026);
@@ -11,6 +12,7 @@ name: ci
 on:
   push:
     branches: ['**']
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -48,14 +50,14 @@ jobs:
 
   publish:
     needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PUBLISH_GITHUB_REPO != ''
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && vars.PUBLISH_GITHUB_REPO != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Push main and tags to GitHub
+      - name: Push to GitHub
         env:
           DEPLOY_KEY: ${{ secrets.PUBLISH_DEPLOY_KEY }}
           REPO: ${{ vars.PUBLISH_GITHUB_REPO }}
@@ -66,6 +68,12 @@ jobs:
           echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$HOME/.ssh/known_hosts_github"
           export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/publish_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts_github -o StrictHostKeyChecking=yes"
           # No force push: if GitHub has commits Forgejo lacks, this fails and a human decides.
-          git push "git@github.com:${REPO}.git" HEAD:refs/heads/main
-          git push "git@github.com:${REPO}.git" --tags
+          case "$GITHUB_REF" in
+            refs/tags/*)
+              # Only the tag: the tagged commit may be older than main, which must not move back.
+              git push "git@github.com:${REPO}.git" "$GITHUB_REF" ;;
+            *)
+              git push "git@github.com:${REPO}.git" HEAD:refs/heads/main
+              git push "git@github.com:${REPO}.git" --tags ;;
+          esac
           rm -f "$HOME/.ssh/publish_key"
