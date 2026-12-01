@@ -483,7 +483,7 @@ def test_python_build_tools_are_pinned():
     project = tomllib.loads(_text("pyproject.toml"))
     ci = _text(".github/workflows/ci.yml")
 
-    assert project["build-system"]["requires"] == ["setuptools==84.0.0"]
+    assert project["build-system"]["requires"] == ["setuptools==84.2.1"]
     assert "pip install build==1.6.1" in ci
 
 
