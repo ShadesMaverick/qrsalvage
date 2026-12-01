@@ -174,6 +174,9 @@ def _download(url: str, cached: Path, refresh: bool, sha256: str | None = None) 
     else:
         print(f"  downloading {url}")
         request = urllib.request.Request(url, headers={"User-Agent": "qrsalvage-build"})
+        # semgrep dynamic-urllib-use-detected: the URL is one of the pinned constants above, and
+        # the body is checked against its sha256 below.
+        # nosemgrep
         with urllib.request.urlopen(request, timeout=300) as response:
             body = response.read()
         cached.parent.mkdir(parents=True, exist_ok=True)
